@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LEGION COMMAND — 2D Strategy</title>
+<style>
+:root{--bg:#0b1118;--panel:#121d28;--panel2:#192838;--line:#2c4052;--text:#edf4fa;--muted:#9db0c0;--blue:#49a8ff;--red:#ff6868;--gold:#ffc85a;--green:#62d69a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#20374a,#0b1118 65%);color:var(--text);font:14px/1.4 Inter,system-ui,Segoe UI,Arial,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);background:#203244;border-radius:9px;padding:9px 12px;transition:.15s}
+button:hover:not(:disabled){filter:brightness(1.2);transform:translateY(-1px)}button:disabled{opacity:.38;cursor:not-allowed}
+button.primary{background:linear-gradient(135deg,#167cc0,#2356a3);border-color:#398ed0;font-weight:800}
+button.good{background:#176b51;border-color:#2e9c77;font-weight:800}
+button.danger{background:#783d43;border-color:#a75a61}
+header{height:66px;padding:0 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #263a4b;background:#0d1721eF;position:sticky;top:0;z-index:3}
+.brand{display:flex;align-items:center;gap:11px}.crest{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(135deg,#297cc1,#172d50);font-size:21px}.brand strong{font-size:17px;letter-spacing:1.4px}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:2px}
+.resources{display:flex;gap:9px;align-items:center}.resource{background:#172535;border:1px solid #2b4052;border-radius:10px;padding:7px 12px;min-width:100px}.resource small{display:block;color:var(--muted);font-size:10px}.resource b{font-size:17px;color:var(--gold)}
+main{max-width:1500px;margin:auto;padding:14px;display:grid;grid-template-columns:310px minmax(400px,1fr) 260px;gap:13px}
+.panel{background:linear-gradient(160deg,#172432,#101a24);border:1px solid var(--line);border-radius:13px;box-shadow:0 10px 30px #0002;min-width:0}
+.panel-head{padding:13px 14px;border-bottom:1px solid #293b4b;display:flex;align-items:center;justify-content:space-between}.panel-head h2{margin:0;font-size:14px;letter-spacing:.4px}.sub{color:var(--muted);font-size:11px}
+.roster{padding:10px;display:grid;grid-template-columns:1fr 1fr;gap:7px;max-height:calc(100vh - 220px);overflow:auto}
+.unit-card{padding:8px;text-align:left;min-height:77px;background:#1b2b3a;border:1px solid #30475a;border-radius:9px;position:relative}
+.unit-card.selected{border-color:#62baff;box-shadow:0 0 0 1px #62baff55 inset;background:#203e55}
+.unit-card .name{font-size:12px;font-weight:800;display:block;padding-right:20px}.unit-card .role{font-size:10px;color:#a9bece;display:block}.unit-card .cost{position:absolute;right:7px;top:7px;color:var(--gold);font-size:10px;font-weight:800}.unit-card .stats{font-size:10px;color:#d0dce5;margin-top:5px;display:block}
+.center{display:flex;flex-direction:column;gap:10px;min-width:0}.battle-panel{overflow:hidden}.battle-top{padding:11px 13px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.battle-title{font-weight:800}.phase{font-size:11px;color:#c8d9e5;background:#263b4c;padding:5px 9px;border-radius:20px}
+#arena{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#8fa47a;cursor:crosshair;touch-action:manipulation}
+.legend{padding:8px 13px;display:flex;gap:15px;flex-wrap:wrap;color:var(--muted);font-size:11px;border-top:1px solid #293b4b}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}.blue{background:var(--blue)}.red{background:var(--red)}.gold{background:var(--gold)}
+.controls{padding:11px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}.controls .hint{margin-left:auto;color:var(--muted);font-size:11px}
+.right-col{display:flex;flex-direction:column;gap:12px}.content{padding:12px}.big-stat{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #273948}.big-stat:last-child{border:0}.big-stat span{color:var(--muted)}.big-stat b{font-variant-numeric:tabular-nums}
+.command{padding:12px}.command button{width:100%;margin:4px 0;text-align:left}.command button.active{border-color:#6cbcff;background:#244965}
+#feed{height:170px;overflow:auto;padding:10px;background:#0c151e;border-radius:9px;color:#b9cbd8;font-size:11px;line-height:1.6}
+.help{padding:12px;color:var(--muted);font-size:11px;line-height:1.65}.help b{color:#e4edf4}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#132638;border:1px solid #4a7595;border-radius:10px;padding:10px 16px;opacity:0;pointer-events:none;transition:.2s;z-index:10}
+#toast.show{opacity:1}
+@media(max-width:1100px){main{grid-template-columns:270px minmax(350px,1fr)}.right-col{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 1fr}.roster{max-height:520px}}
+@media(max-width:700px){header{height:auto;padding:10px;gap:8px;align-items:flex-start;flex-direction:column}.resources{width:100%}.resource{flex:1;min-width:0}main{display:flex;flex-direction:column;padding:8px}.roster{grid-template-columns:repeat(2,1fr);max-height:260px}.right-col{display:flex}.controls .hint{width:100%;margin:0}}
+</style></head>
+<body>
+<header>
+ <div class="brand"><div class="crest">⚔</div><div><strong>LEGION COMMAND</strong><small>TACTICAL 2D STRATEGY</small></div></div>
+ <div class="resources">
+  <div class="resource"><small>OLTIN</small><b id="gold">10 000</b></div>
+  <div class="resource"><small>QO‘SHIN</small><b><span id="total">0</span> / 100</b></div>
+  <div class="resource"><small>JANG HOLATI</small><b id="stateText" style="font-size:13px;color:#8ed8ad">TAYYORLANISH</b></div>
+ </div>
+</header>
+<main>
+ <section class="panel">
+  <div class="panel-head"><h2>🛡️ QO‘SHIN YIG‘ISH</h2><span class="sub">20 birlik</span></div>
+  <div class="roster" id="roster"></div>
+  <div class="help">Birlik kartasini tanla, so‘ng maydonning <b>ko‘k tomoniga</b> bosib askarni joylashtir. Joylashtirilgan askarni maydonda sudrab ko‘chirishing mumkin.</div>
+ </section>
+ <section class="center">
+  <div class="panel battle-panel">
+   <div class="battle-top"><div><div class="battle-title">🏞️ JANG MAYDONI</div><div class="sub">Joylashtirish va jangni boshqarish maydoni</div></div><span class="phase" id="phase">JOYlashtirish BOSQICHI</span></div>
+   <canvas id="arena" width="960" height="540"></canvas>
+   <div class="legend"><span><i class="dot blue"></i>Sening qo‘shining</span><span><i class="dot red"></i>Raqib qo‘shini</span><span><i class="dot gold"></i>Tanlangan birlik</span><span>Chiziq — buyruq yo‘nalishi</span></div>
+  </div>
+  <div class="panel controls">
+   <button class="primary" id="start">⚔ JANGNI BOSHLASH</button>
+   <button id="pause" disabled>Ⅱ Pauza</button>
+   <button id="speed" disabled>⏩ Tezlik ×1</button>
+   <button id="reset">↻ Yangi jang</button>
+   <span class="hint" id="controlHint">Birlik tanla → ko‘k maydonga joylashtir</span>
+  </div>
+ </section>
+ <aside class="right-col">
+  <section class="panel">
+   <div class="panel-head"><h2>📊 QO‘SHIN MA’LUMOTI</h2></div>
+   <div class="content">
+    <div class="big-stat"><span>Sening askarlaring</span><b id="allyCount">0</b></div>
+    <div class="big-stat"><span>Raqib askarlari</span><b id="enemyCount">0</b></div>
+    <div class="big-stat"><span>Umumiy quvvat</span><b id="armyPower">0</b></div>
+    <div class="big-stat"><span>Tanlangan birlik</span><b id="selectedName">Yo‘q</b></div>
+   </div>
+  </section>
+  <section class="panel">
+   <div class="panel-head"><h2>🎮 BUYRUQLAR</h2></div>
+   <div class="command">
+    <button id="cmdMove" class="active">➤ Harakat buyrug‘i</button>
+    <button id="cmdAttack">⚔ Hujum buyrug‘i</button>
+    <button id="cmdHold">🛡 Joyni saqlash</button>
+    <button id="cmdAll">👥 Barcha askarlarni tanlash</button>
+    <div class="sub" style="margin-top:7px">Jang vaqtida birlik(lar)ni tanla, keyin maydonga bosib buyruq ber.</div>
+   </div>
+  </section>
+  <section class="panel">
+   <div class="panel-head"><h2>📜 JANG XABARLARI</h2><span class="sub">Jonli</span></div>
+   <div class="content"><div id="feed">Qo‘mondon, xush kelibsan. Senda 10 000 oltin bor. Qo‘shiningni tuz!</div></div>
+  </section>
+ </aside>
+</main>
+<div id="toast"></div>
+<script>
+const defs=[
+['Qalqonchi','Himoya',55,125,12,34],['Qilichboz','Jangchi',65,100,19,38],['Nayzachi','Jangchi',60,92,21,36],['Kamonchi','Masofali',75,68,23,28],
+['Izquvar','Tezkor',70,78,15,58],['Otliq','Otliq',115,155,29,65],['Og‘ir qalqonchi','Himoya',105,220,16,22],['Tabib','Yordamchi',95,90,7,31],
+['Sehrgar','Sehrli',125,76,35,26],['Muz sehrgari','Sehrli',130,84,29,25],['Olov sehrgari','Sehrli',135,80,38,27],['Gigant','Og‘ir',160,280,35,19],
+['Bo‘ri yo‘lboshchi','Tezkor',110,135,24,61],['Yovvoyi qo‘riqchi','Himoya',100,185,23,29],['Niqobli duelchi','Jangchi',105,110,34,53],['Kristall mergan','Masofali',145,85,43,29],
+['Temir golem','Og‘ir',190,340,42,16],['Feniks qo‘riqchisi','Sehrli',175,170,32,41],['Ajdarho ritsari','Afsonaviy',220,245,49,46],['Afsonaviy qo‘mondon','Afsonaviy',250,205,28,39]
+].map((d,i)=>({id:i,name:d[0],role:d[1],cost:d[2],hp:d[3],dmg:d[4],speed:d[5]}));
+const $=id=>document.getElementById(id),canvas=$('arena'),ctx=canvas.getContext('2d');
+let gold=10000,units=[],enemy=[],selectedType=null,selected=[],phase='setup',paused=false,gameSpeed=1,command='move',last=0,enemyMade=false,drag=null,toastTimer;
+const W=960,H=540,limit=100;
+function say(s){$('feed').innerHTML='• '+s+'<br>'+$('feed').innerHTML;}
+function toast(s){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),1800);}
+function alive(arr){return arr.filter(u=>u.hp>0).length;}
+function makeUnit(def,team,x,y){return {def,team,x,y,hp:def.hp,max:def.hp,cd:Math.random()*.4,tx:x,ty:y,order:'hold',target:null,selected:false,attackFlash:0};}
+function power(){return units.reduce((n,u)=>n+u.def.dmg+u.def.hp*.06,0);}
+function refresh(){
+ $('gold').textContent=gold.toLocaleString('en-US').replace(/,/g,' ');
+ $('total').textContent=units.length;$('allyCount').textContent=alive(units);$('enemyCount').textContent=alive(enemy);
+ $('armyPower').textContent=Math.round(power());$('selectedName').textContent=selected.length?selected.length+' ta birlik':'Yo‘q';
+ $('stateText').textContent=phase==='setup'?'TAYYORLANISH':phase==='battle'?'JANGDA':phase==='won'?'G‘ALABA':'MAG‘LUBIYAT';
+ $('phase').textContent=phase==='setup'?'JOYlashtirish BOSQICHI':phase==='battle'?(paused?'JANG PAUZADA':'JANG DAVOM ETMOQDA'):phase==='won'?'G‘ALABA!':'MAG‘LUBIYAT';
+ $('start').disabled=phase!=='setup'||units.length===0;$('pause').disabled=phase!=='battle';$('speed').disabled=phase!=='battle';
+ $('pause').textContent=paused?'▶ Davom etish':'Ⅱ Pauza';
+ $('controlHint').textContent=phase==='setup'?'Birlik tanla → ko‘k maydonga joylashtir':'Birlikni tanla → maydonga bosib buyruq ber';
+ document.querySelectorAll('.unit-card').forEach(el=>{const d=defs[+el.dataset.id];el.classList.toggle('selected',selectedType===d.id);el.disabled=phase!=='setup'||units.length>=limit||gold<d.cost;});
+}
+function renderCards(){
+ const root=$('roster');root.innerHTML='';
+ defs.forEach(d=>{const b=document.createElement('button');b.className='unit-card';b.dataset.id=d.id;b.innerHTML=`<span class="cost">🟡 ${d.cost}</span><span class="name">${String(d.id+1).padStart(2,'0')} · ${d.name}</span><span class="role">${d.role}</span><span class="stats">❤️ ${d.hp}　⚔ ${d.dmg}　➜ ${d.speed}</span>`;
+ b.onclick=()=>{if(phase!=='setup')return;selectedType=d.id;selected=[];refresh();toast(d.name+' tanlandi. Maydonga bos!');};root.appendChild(b);});
+ refresh();
+}
+function canvasPoint(e){const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height};}
+function inOwnSide(p){return p.x>20&&p.x<420&&p.y>55&&p.y<H-25;}
+function nearest(u,arr){let best=null,dist=1e9;for(const v of arr){if(v.hp<=0)continue;const d=Math.hypot(v.x-u.x,v.y-u.y);if(d<dist){dist=d;best=v;}}return best;}
+canvas.addEventListener('pointerdown',e=>{
+ const p=canvasPoint(e);
+ if(phase==='setup'){
+  const hit=[...units].reverse().find(u=>Math.hypot(u.x-p.x,u.y-p.y)<18);
+  if(hit){selected=[hit];drag=hit;canvas.setPointerCapture(e.pointerId);refresh();return;}
+  if(selectedType!==null&&inOwnSide(p)){
+   if(units.length>=limit){toast('100 askarlik limit to‘ldi!');return;}
+   const d=defs[selectedType];if(gold<d.cost){toast('Oltin yetarli emas!');return;}
+   gold-=d.cost;const u=makeUnit(d,Math.max(35,Math.min(405,p.x)),Math.max(65,Math.min(510,p.y)),1);units.push(u);selected=[u];refresh();return;
+  }
+  selected=[];refresh();return;
+ }
+ if(phase==='battle'){
+  const hit=[...units].reverse().find(u=>u.hp>0&&Math.hypot(u.x-p.x,u.y-p.y)<18);
+  if(hit){if(e.shiftKey)selected.push(hit);else selected=[hit];refresh();return;}
+  if(selected.length){for(const u of selected){u.order=command;u.tx=p.x;u.ty=p.y;u.target=null;}say((command==='move'?'Harakat':command==='attack'?'Hujum':'Joyni saqlash')+' buyrug‘i berildi.');}
+ }
+});
+canvas.addEventListener('pointermove',e=>{if(drag&&phase==='setup'){const p=canvasPoint(e);if(inOwnSide(p)){drag.x=p.x;drag.y=p.y;}}});
+canvas.addEventListener('pointerup',()=>{drag=null;});
+function setCommand(c){command=c;['Move','Attack','Hold'].forEach(x=>$('cmd'+x).classList.toggle('active',x.toLowerCase()===c));}
+$('cmdMove').onclick=()=>setCommand('move');$('cmdAttack').onclick=()=>setCommand('attack');$('cmdHold').onclick=()=>setCommand('hold');
+$('cmdAll').onclick=()=>{selected=phase==='setup'?units.slice():units.filter(u=>u.hp>0);refresh();toast(selected.length+' ta birlik tanlandi');};
+function startBattle(){
+ if(!units.length||phase!=='setup')return;
+ selected=[];selectedType=null;phase='battle';paused=false;enemy=[];
+ const n=Math.max(12,Math.min(100,Math.round(units.length*.9)));
+ // Opponent army composition is varied and scaled to the player's force.
+ const avg=units.reduce((s,u)=>s+u.def.cost,0)/units.length;
+ let budget=avg*n*.98;
+ for(let i=0;i<n;i++){
+  const affordable=defs.filter(d=>d.cost<=Math.max(55,budget/Math.max(1,n-i)*1.55));
+  const pool=affordable.length?affordable:defs.slice(0,5);
+  const d=pool[Math.floor(Math.random()*pool.length)];
+  enemy.push(makeUnit(d,-1,555+Math.random()*350,65+Math.random()*440));budget-=d.cost;
+ }
+ enemyMade=true;say('Raqib qo‘shini maydonga kirdi: '+n+' birlik. Jang boshlandi!');refresh();
+}
+$('start').onclick=startBattle;
+$('pause').onclick=()=>{if(phase==='battle'){paused=!paused;refresh();}};
+$('speed').onclick=()=>{gameSpeed=gameSpeed===1?2:gameSpeed===2?3:1;$('speed').textContent='⏩ Tezlik ×'+gameSpeed;};
+$('reset').onclick=()=>{gold=10000;units=[];enemy=[];selected=[];selectedType=null;phase='setup';paused=false;gameSpeed=1;command='move';$('speed').textContent='⏩ Tezlik ×1';$('feed').textContent='Yangi jang boshlandi. Senda 10 000 oltin bor. Qo‘shiningni joylashtir!';renderCards();};
+function battleUpdate(dt){
+ const all=[...units,...enemy];
+ for(const u of all){if(u.hp<=0)continue;const foes=u.team===1?enemy:units;
+  let t=null;
+  if(u.order==='attack'||!u.target||u.target.hp<=0)t=nearest(u,foes);else t=u.target;
+  if(u.order==='attack')u.target=t;
+  if(u.order==='hold'){
+   const nearby=foes.filter(v=>v.hp>0&&Math.hypot(v.x-u.x,v.y-u.y)<125);
+   if(nearby.length)t=nearest(u,nearby);else t=null;
+  }
+  if(t){
+   const dx=t.x-u.x,dy=t.y-u.y,dist=Math.hypot(dx,dy)||1;
+   const range=(u.def.role==='Masofali'||u.def.role==='Sehrli')?105:23;
+   if(dist>range){const pace=u.def.speed*.58*dt;u.x+=dx/dist*pace;u.y+=dy/dist*pace;}
+   else{u.cd-=dt;if(u.cd<=0){t.hp-=u.def.dmg;u.cd=Math.max(.35,1.05-u.def.speed/130);u.attackFlash=.12;
+    if(u.def.role==='Yordamchi'){const mate=nearest(u,u.team===1?units:enemy);if(mate&&mate!==u&&mate.hp>0)mate.hp=Math.min(mate.max,mate.hp+10);}
+   }}
+  }else if(u.order==='move'){
+   const dx=u.tx-u.x,dy=u.ty-u.y,d=Math.hypot(dx,dy);
+   if(d>5){u.x+=dx/d*u.def.speed*.58*dt;u.y+=dy/d*u.def.speed*.58*dt;}
+  }
+  u.x=Math.max(15,Math.min(W-15,u.x));u.y=Math.max(50,Math.min(H-15,u.y));u.attackFlash=Math.max(0,u.attackFlash-dt);
+ }
+ if(alive(enemy)===0||alive(units)===0){
+  phase=alive(units)>0?'won':'lost';paused=false;
+  if(phase==='won'){gold+=1200;say('G‘ALABA! Raqib qo‘shini mag‘lub bo‘ldi. +1 200 oltin mukofot!');}
+  else{gold+=450;say('MAG‘LUBIYAT. Qayta tarkib tuzib urinib ko‘r. +450 oltin yordam puli.');}
+  refresh();
+ }
+}
+function draw(){
+ ctx.clearRect(0,0,W,H);
+ const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#a7bd8a');g.addColorStop(1,'#718e69');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ // field details and paths
+ for(let i=0;i<90;i++){const x=(i*137)%W,y=(i*83)%H;ctx.fillStyle=i%2?'#6b895e55':'#d6d0a033';ctx.beginPath();ctx.arc(x,y,2+(i%3),0,Math.PI*2);ctx.fill();}
+ ctx.fillStyle='#c6b88e';ctx.fillRect(0,230,W,80);ctx.strokeStyle='#e5d7b4';ctx.lineWidth=2;ctx.setLineDash([15,12]);ctx.beginPath();ctx.moveTo(0,270);ctx.lineTo(W,270);ctx.stroke();ctx.setLineDash([]);
+ ctx.fillStyle='#2779c5';ctx.globalAlpha=.09;ctx.fillRect(0,0,430,H);ctx.fillStyle='#d14c4c';ctx.fillRect(530,0,430,H);ctx.globalAlpha=1;
+ ctx.strokeStyle='#ffffff88';ctx.setLineDash([7,7]);ctx.beginPath();ctx.moveTo(440,0);ctx.lineTo(440,H);ctx.stroke();ctx.setLineDash([]);
+ ctx.font='bold 15px system-ui';ctx.fillStyle='#173a59';ctx.fillText('SENING JOYLASHTIRISH HUDUDING',18,27);ctx.fillStyle='#6a2226';ctx.textAlign='right';ctx.fillText('RAQIB HUDUDI',942,27);ctx.textAlign='left';
+ if(phase==='setup'&&selectedType!==null){ctx.strokeStyle='#c9e9ff';ctx.setLineDash([6,6]);ctx.strokeRect(12,45,416,H-60);ctx.setLineDash([]);}
+ for(const u of [...enemy,...units]){
+  if(u.hp<=0)continue;const isAlly=u.team===1,sel=selected.includes(u);
+  // command marker
+  if(isAlly&&phase==='battle'&&sel){ctx.strokeStyle='#ffda6a';ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(u.x,u.y);ctx.lineTo(u.tx,u.ty);ctx.stroke();ctx.setLineDash([]);ctx.beginPath();ctx.arc(u.tx,u.ty,8,0,7);ctx.stroke();}
+  ctx.fillStyle='#0003';ctx.beginPath();ctx.ellipse(u.x,u.y+11,12,5,0,0,7);ctx.fill();
+  ctx.fillStyle=isAlly?'#2b8ee0':'#d84e52';ctx.strokeStyle=sel?'#ffe07a':'#f3f6f8';ctx.lineWidth=sel?3:1.2;
+  ctx.beginPath();ctx.arc(u.x,u.y,10,0,Math.PI*2);ctx.fill();ctx.stroke();
+  // small helmet/role glyph
+  ctx.fillStyle='#fff';ctx.font='bold 9px system-ui';ctx.textAlign='center';ctx.fillText(u.def.role==='Masofali'?'✦':u.def.role==='Himoya'?'⬟':u.def.role==='Otliq'?'◆':u.def.role==='Sehrli'?'✧':'•',u.x,u.y+3);
+  ctx.fillStyle='#1b252b';ctx.fillRect(u.x-10,u.y-17,20,3);ctx.fillStyle='#5be08b';ctx.fillRect(u.x-10,u.y-17,20*Math.max(0,u.hp/u.max),3);
+  if(sel){ctx.fillStyle='#fff4c4';ctx.font='10px system-ui';ctx.fillText(u.def.name,u.x,u.y-23);}
+  if(u.attackFlash>0){ctx.strokeStyle='#fff0a1';ctx.lineWidth=2;ctx.beginPath();ctx.arc(u.x,u.y,15,0,7);ctx.stroke();}
+ }
+ ctx.textAlign='left';
+ if(phase==='setup'){ctx.fillStyle='#17252acc';ctx.fillRect(300,495,360,28);ctx.fillStyle='#fff';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(selectedType===null?'Chap tomondan askar tanlang':'Tanlangan askarni ko‘k hududga joylashtiring',480,514);ctx.textAlign='left';}
+ if(phase==='battle'&&paused){ctx.fillStyle='#08111acc';ctx.fillRect(0,0,W,H);ctx.fillStyle='#fff';ctx.font='bold 34px system-ui';ctx.textAlign='center';ctx.fillText('PAUZA',W/2,H/2);ctx.textAlign='left';}
+ if(phase==='won'||phase==='lost'){ctx.fillStyle='#07111bcc';ctx.fillRect(0,0,W,H);ctx.fillStyle=phase==='won'?'#8ff0b2':'#ff9b9b';ctx.font='bold 40px system-ui';ctx.textAlign='center';ctx.fillText(phase==='won'?'G‘ALABA!':'MAG‘LUBIYAT',W/2,H/2);ctx.font='16px system-ui';ctx.fillStyle='#fff';ctx.fillText('Yangi jang tugmasini bosib qayta boshlang',W/2,H/2+32);ctx.textAlign='left';}
+}
+function loop(t){const dt=Math.min((t-last)/1000,.04);last=t;if(phase==='battle'&&!paused)battleUpdate(dt*gameSpeed);draw();requestAnimationFrame(loop);}
+renderCards();requestAnimationFrame(loop);
+</script></body></html>
